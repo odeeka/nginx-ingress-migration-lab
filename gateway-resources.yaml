@@ -1,0 +1,80 @@
+# ---
+# apiVersion: gateway.networking.k8s.io/v1
+# kind: Gateway
+# metadata:
+#   name: envoy-gateway
+#   namespace: demo-apps
+# spec:
+#   gatewayClassName: envoy
+#   listeners:
+#   - name: http
+#     protocol: HTTP
+#     port: 80
+#     allowedRoutes:
+#       namespaces:
+#         from: Same
+---
+# HTTPRoute for path-based routing (replaces path-based-ingress)
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: path-based-route
+  namespace: demo-apps
+spec:
+  parentRefs:
+  - name: envoy-gateway
+  hostnames:
+  - "gw.demo.local"
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /hello
+    backendRefs:
+    - name: hello-service
+      port: 80
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /world
+    backendRefs:
+    - name: world-service
+      port: 80
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /api
+    backendRefs:
+    - name: api-service
+      port: 80
+---
+# HTTPRoute for host-based routing (replaces host-based-ingress)
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: hello-host-route
+  namespace: demo-apps
+spec:
+  parentRefs:
+  - name: envoy-gateway
+  hostnames:
+  - "hello.gw.demo.local"
+  rules:
+  - backendRefs:
+    - name: hello-service
+      port: 80
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: api-host-route
+  namespace: demo-apps
+spec:
+  parentRefs:
+  - name: envoy-gateway
+  hostnames:
+  - "api.gw.demo.local"
+  rules:
+  - backendRefs:
+    - name: api-service
+      port: 80

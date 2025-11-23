@@ -1,0 +1,219 @@
+# Advanced NGINX Ingress Examples
+# Demonstrating common patterns for production use
+
+---
+# Example 1: Rate Limiting
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: rate-limited-ingress
+  namespace: demo-apps
+  annotations:
+    nginx.ingress.kubernetes.io/rate-limit: "100"
+    nginx.ingress.kubernetes.io/limit-rps: "10"
+    nginx.ingress.kubernetes.io/limit-connections: "5"
+spec:
+  ingressClassName: nginx
+  rules:
+  - host: api.demo.local
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: api-service
+            port:
+              number: 80
+---
+# Example 2: CORS Configuration
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: cors-enabled-ingress
+  namespace: demo-apps
+  annotations:
+    nginx.ingress.kubernetes.io/enable-cors: "true"
+    nginx.ingress.kubernetes.io/cors-allow-methods: "GET, POST, PUT, DELETE, OPTIONS"
+    nginx.ingress.kubernetes.io/cors-allow-origin: "*"
+    nginx.ingress.kubernetes.io/cors-allow-credentials: "true"
+spec:
+  ingressClassName: nginx
+  rules:
+  - host: api.demo.local
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: api-service
+            port:
+              number: 80
+---
+# Example 3: Custom Error Pages
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: custom-errors-ingress
+  namespace: demo-apps
+  annotations:
+    nginx.ingress.kubernetes.io/custom-http-errors: "404,503"
+    nginx.ingress.kubernetes.io/default-backend: error-page-service
+spec:
+  ingressClassName: nginx
+  rules:
+  - host: demo.local
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: hello-service
+            port:
+              number: 80
+---
+# Example 4: Canary Deployment
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: production-ingress
+  namespace: demo-apps
+spec:
+  ingressClassName: nginx
+  rules:
+  - host: api.demo.local
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: api-service
+            port:
+              number: 80
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: canary-ingress
+  namespace: demo-apps
+  annotations:
+    nginx.ingress.kubernetes.io/canary: "true"
+    nginx.ingress.kubernetes.io/canary-weight: "20"
+    # nginx.ingress.kubernetes.io/canary-by-header: "X-Canary"
+    # nginx.ingress.kubernetes.io/canary-by-cookie: "canary"
+spec:
+  ingressClassName: nginx
+  rules:
+  - host: api.demo.local
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: api-service-v2  # Canary version
+            port:
+              number: 80
+---
+# Example 5: Authentication with Basic Auth
+# First create the secret:
+# htpasswd -c auth username
+# kubectl create secret generic basic-auth --from-file=auth -n demo-apps
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: auth-protected-ingress
+  namespace: demo-apps
+  annotations:
+    nginx.ingress.kubernetes.io/auth-type: basic
+    nginx.ingress.kubernetes.io/auth-secret: basic-auth
+    nginx.ingress.kubernetes.io/auth-realm: 'Authentication Required'
+spec:
+  ingressClassName: nginx
+  rules:
+  - host: api.demo.local
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: api-service
+            port:
+              number: 80
+---
+# Example 6: Whitelist Source IPs
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ip-whitelisted-ingress
+  namespace: demo-apps
+  annotations:
+    nginx.ingress.kubernetes.io/whitelist-source-range: "10.0.0.0/8,192.168.0.0/16"
+spec:
+  ingressClassName: nginx
+  rules:
+  - host: api.demo.local
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: api-service
+            port:
+              number: 80
+---
+# Example 7: Request/Response Modifications
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: header-modification-ingress
+  namespace: demo-apps
+  annotations:
+    nginx.ingress.kubernetes.io/configuration-snippet: |
+      more_set_headers "X-Custom-Header: CustomValue";
+      more_set_headers "X-Request-ID: $request_id";
+    nginx.ingress.kubernetes.io/proxy-set-headers: "demo-apps/custom-headers"
+spec:
+  ingressClassName: nginx
+  rules:
+  - host: api.demo.local
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: api-service
+            port:
+              number: 80
+---
+# Example 8: Session Affinity (Sticky Sessions)
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: sticky-session-ingress
+  namespace: demo-apps
+  annotations:
+    nginx.ingress.kubernetes.io/affinity: "cookie"
+    nginx.ingress.kubernetes.io/affinity-mode: "persistent"
+    nginx.ingress.kubernetes.io/session-cookie-name: "route"
+    nginx.ingress.kubernetes.io/session-cookie-expires: "172800"
+    nginx.ingress.kubernetes.io/session-cookie-max-age: "172800"
+spec:
+  ingressClassName: nginx
+  rules:
+  - host: api.demo.local
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: api-service
+            port:
+              number: 80

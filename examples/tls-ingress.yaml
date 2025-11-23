@@ -1,0 +1,94 @@
+# Example: TLS/HTTPS Configuration with NGINX Ingress
+# This demonstrates how to add TLS support to your ingress resources
+
+---
+# Create a self-signed certificate (for demo purposes)
+# Run these commands to create the secret:
+#
+# openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
+#   -keyout tls.key -out tls.crt \
+#   -subj "/CN=demo.local/O=demo-org"
+#
+# kubectl create secret tls demo-tls-secret \
+#   --key tls.key \
+#   --cert tls.crt \
+#   -n demo-apps
+
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: demo-ingress-tls
+  namespace: demo-apps
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+spec:
+  ingressClassName: nginx
+  tls:
+  - hosts:
+    - demo.local
+    secretName: demo-tls-secret
+  rules:
+  - host: demo.local
+    http:
+      paths:
+      - path: /hello
+        pathType: Prefix
+        backend:
+          service:
+            name: hello-service
+            port:
+              number: 80
+      - path: /world
+        pathType: Prefix
+        backend:
+          service:
+            name: world-service
+            port:
+              number: 80
+      - path: /api
+        pathType: Prefix
+        backend:
+          service:
+            name: api-service
+            port:
+              number: 80
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: host-based-ingress-tls
+  namespace: demo-apps
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"  # If using cert-manager
+spec:
+  ingressClassName: nginx
+  tls:
+  - hosts:
+    - hello.demo.local
+    - api.demo.local
+    secretName: multi-host-tls-secret
+  rules:
+  - host: hello.demo.local
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: hello-service
+            port:
+              number: 80
+  - host: api.demo.local
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: api-service
+            port:
+              number: 80

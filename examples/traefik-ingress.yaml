@@ -1,0 +1,77 @@
+# Example migration to Traefik Ingress Controller
+# This is a reference for how to migrate the existing NGINX ingress to Traefik
+
+---
+apiVersion: networking.k8s.io/v1
+kind: IngressClass
+metadata:
+  name: traefik
+spec:
+  controller: traefik.io/ingress-controller
+---
+# Path-based routing (equivalent to demo-ingress)
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: demo-ingress-traefik
+  namespace: demo-apps
+  annotations:
+    # Traefik equivalent annotations
+    traefik.ingress.kubernetes.io/router.entrypoints: web
+spec:
+  ingressClassName: traefik
+  rules:
+  - host: demo.local
+    http:
+      paths:
+      - path: /hello
+        pathType: Prefix
+        backend:
+          service:
+            name: hello-service
+            port:
+              number: 80
+      - path: /world
+        pathType: Prefix
+        backend:
+          service:
+            name: world-service
+            port:
+              number: 80
+      - path: /api
+        pathType: Prefix
+        backend:
+          service:
+            name: api-service
+            port:
+              number: 80
+---
+# Host-based routing (equivalent to host-based-ingress)
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: host-based-ingress-traefik
+  namespace: demo-apps
+spec:
+  ingressClassName: traefik
+  rules:
+  - host: hello.demo.local
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: hello-service
+            port:
+              number: 80
+  - host: api.demo.local
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: api-service
+            port:
+              number: 80
